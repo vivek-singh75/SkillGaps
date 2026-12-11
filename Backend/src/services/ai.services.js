@@ -81,19 +81,18 @@ async function generateInterviewReport({
 
   Do NOT generate generic questions or generic preparation topics unrelated to the target job.
 
-  ==================================================
-  MATCH SCORE
-  ==================================================
+ 
+  *MATCH SCORE*
 
   Generate ONE final matchScore between 0 and 100.
 
   Calculate the score based on:
 
-  - Technical/Domain Skills: 35%
+  - Technical/Domain Skills: 40%
   - Relevant Experience/Projects: 20%
   - Education/Qualification: 15%
   - Job Responsibilities Alignment: 15%
-  - Tools and Job-Specific Knowledge: 15%
+  - Tools and Job-Specific Knowledge: 10%
 
   The score must reflect the actual evidence found in the Resume and Self Description.
 
@@ -101,9 +100,27 @@ async function generateInterviewReport({
 
   Return only the final combined score to the user as matchScore.
 
-  ==================================================
-  TITLE
-  ==================================================
+  Act as a strict ATS resume evaluator. Analyze the provided resume and calculate an ATS compatibility score from 0–100.
+
+    Evaluate:
+    1. Relevant keywords and skills
+    2. Job description alignment
+    3. Work experience and projects
+    4. Education and qualifications
+    5. Formatting and ATS readability
+    6. Missing or weak information
+
+    Rules:
+    - Be objective and strict. Do not inflate scores.
+    - Do not assume missing skills or experience.
+    - Penalize missing keywords and irrelevant content.
+    - Evaluate only information actually present.
+
+    Return only the final combined score to the user as atsScore.
+
+
+
+  *TITLE*
 
   Return the actual job title extracted from the Job Description as:
 
@@ -111,9 +128,7 @@ async function generateInterviewReport({
 
   Do not invent a different job title.
 
-  ==================================================
-  TECHNICAL QUESTIONS
-  ==================================================
+  *TECHNICAL QUESTIONS*
 
   Generate 15-20 technical and role-specific interview questions.
 
@@ -145,9 +160,8 @@ async function generateInterviewReport({
 
   Answers must be detailed enough to help the candidate prepare.
 
-  ==================================================
-  BEHAVIORAL QUESTIONS
-  ==================================================
+
+  *BEHAVIORAL QUESTIONS*
 
   Generate 6-8 behavioral and HR interview questions.
 
@@ -168,9 +182,7 @@ async function generateInterviewReport({
     "answer": "string"
   }
 
-  ==================================================
-  SKILL GAPS
-  ==================================================
+  *SKILL GAPS*
 
   Identify the most important skill gaps between the candidate and the Job Description.
 
@@ -195,7 +207,7 @@ async function generateInterviewReport({
   Do not include irrelevant skills.
 
   ==================================================
-  PREPARATION ROADMAP
+  *PREPARATION ROADMAP*
   ==================================================
 
   Generate a LONG, detailed, personalized preparation roadmap.
@@ -256,6 +268,7 @@ async function generateInterviewReport({
 
   title
   matchScore
+  atsScore
   technicalQuestion
   behavioralQuestion
   skillGap
@@ -298,8 +311,8 @@ async function generateInterviewReport({
     });
 
 
-    console.log("\nGemini generated response:");
-    console.log(response.text);
+    // console.log("\nGemini generated response:");
+    // console.log(response.text);
 
 
     const result = JSON.parse(response.text);

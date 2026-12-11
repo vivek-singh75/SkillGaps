@@ -122,6 +122,13 @@ const interviewReportSchema = z.object({
     .max(100),
 
   /*
+   * ATS score shown to the user
+   */
+  atsScore: z.number()
+    .min(0)
+    .max(100),
+
+  /*
    * 20-25+ detailed questions
    */
   technicalQuestion: z.array(
@@ -167,6 +174,12 @@ const interviewReportJsonSchema = {
     },
 
     matchScore: {
+      type: "number",
+      minimum: 0,
+      maximum: 100
+    },
+
+    atsScore: {
       type: "number",
       minimum: 0,
       maximum: 100
@@ -423,6 +436,7 @@ const interviewReportJsonSchema = {
   required: [
     "title",
     "matchScore",
+    "atsScore",
     "technicalQuestion",
     "behavioralQuestion",
     "skillGap",

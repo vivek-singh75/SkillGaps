@@ -186,6 +186,12 @@ const interviewReportSchema = new mongoose.Schema({
         max: 100
     },
 
+    atsScore : {
+        type: Number,
+        min: 0,
+        max: 100
+    },
+
     technicalQuestion: [
         technicalQuestionSchema
     ],

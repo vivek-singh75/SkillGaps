@@ -583,7 +583,7 @@ async function deleteAccController(req, res) {
             throw error;
 
         } finally {
-            session.endSession();
+            await session.endSession();
         }
 
         return res.status(200).json({
