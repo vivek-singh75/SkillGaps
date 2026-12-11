@@ -23,6 +23,7 @@ export const useInterview =  () => {
             const reportData = {
                 _id: interviewReport._id,
                 matchScore: interviewReport.matchScore,
+                atsScore: interviewReport.atsScore,    //remove this zero after adding ats score to all reports
                 technicalQuestion: interviewReport.technicalQuestion,
                 behavioralQuestion: interviewReport.behavioralQuestion,
                 skillGap: interviewReport.skillGap,
@@ -54,6 +55,7 @@ export const useInterview =  () => {
                 const reportData = {
                     _id: interviewReport._id,
                     matchScore: interviewReport.matchScore,
+                    atsScore: interviewReport.atsScore,
                     technicalQuestion: interviewReport.technicalQuestion,
                     behavioralQuestion: interviewReport.behavioralQuestion,
                     skillGap: interviewReport.skillGap,
@@ -82,6 +84,7 @@ export const useInterview =  () => {
             const reportData = interviewReports.map((report) => ({
                 _id: report._id,
                 matchScore: report.matchScore,
+                atsScore: report.atsScore,
                 title: report.title,
                 user: report.user,
                 createdAt: report.createdAt

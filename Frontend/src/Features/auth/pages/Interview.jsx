@@ -490,18 +490,40 @@ const renderQuestions = (questions, type) => {
 
                 <aside className="right-panel">
 
-
+                    <div className="matchAtsScore">
                     {/* ================= MATCH SCORE ================= */}
+                        <div className="score-circle">
 
-                    <div className="score-heading">
-                        MATCH SCORE
-                    </div>
+
+                        <div className="score-heading">
+                            MATCH SCORE
+                        </div>
+
+                            <strong>
+                                {report?.matchScore || 0}
+                            </strong>
+
+                            <span>
+                                %
+                            </span>
+
+                        </div>
+
+                        <div className="score-message">
+                            Profile analysis complete
+                        </div>
+
+                    {/* ================= ATS SCORE ================= */}
 
 
                     <div className="score-circle">
 
+                        <div className="score-heading">
+                            ATS SCORE
+                        </div>
+
                         <strong>
-                            {report?.matchScore || 0}
+                            {report?.atsScore || 0}
                         </strong>
 
                         <span>
@@ -511,9 +533,9 @@ const renderQuestions = (questions, type) => {
                     </div>
 
 
-                    <div className="score-message">
-                        Profile analysis complete
                     </div>
+
+
 
 
                     <div className="right-divider" />

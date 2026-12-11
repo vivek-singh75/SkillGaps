@@ -17,18 +17,13 @@ const VerifyEmail = () => {
     } = useAuth();
 
 
-    // =====================================
     // GET EMAIL FROM REGISTER PAGE
-    // =====================================
 
     const [email, setEmail] = useState(
         location.state?.email || ""
     );
 
 
-    // =====================================
-    // STATES
-    // =====================================
 
     const [verifying, setVerifying] = useState(false);
     const [resending, setResending] = useState(false);
@@ -39,9 +34,7 @@ const VerifyEmail = () => {
     const [error, setError] = useState("");
 
 
-    // =====================================
     // GET TOKEN FROM URL
-    // =====================================
 
     const params = new URLSearchParams(
         location.search

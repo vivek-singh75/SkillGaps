@@ -632,6 +632,7 @@ body {
 }
 
 
+
 /* =====================================================
    MATCH SCORE
 ===================================================== */
@@ -802,6 +803,10 @@ body {
     grid-template-columns:
       190px
       minmax(0, 1fr);
+  }
+  .matchAtsScore{
+    display: flex;
+    padding: 1vw  5vw;
   }
 
   .content-panel {

@@ -11,6 +11,7 @@ import { register, verifyEmail, resendEmail, login ,
 import { useNavigate } from "react-router-dom";
 
 export  const useAuth = ()=>{
+    
     const context = useContext(AuthContext)
     const {user , setUser , loading , setLoading ,  startButtonLoading,
         stopButtonLoading, isButtonLoading} = context;
