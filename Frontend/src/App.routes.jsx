@@ -14,6 +14,10 @@ import Profile from "./Features/auth/pages/Profile.jsx";
 
 import  Navbar   from "./Features/auth/components/navbar/Navbar.jsx"
 import VerifyEmail from "./Features/auth/pages/VerifyEmail.jsx";
+import JobSuggestionsPage from "./Features/auth/pages/JobSuggestionsPage.jsx"
+
+
+
 
 export const router = createHashRouter([
 
@@ -106,6 +110,17 @@ export const router = createHashRouter([
       <Protected>
         <MainLayout>
           <Profile />
+        </MainLayout>
+      </Protected>
+    ),
+  },
+
+  {
+    path: "/jobSuggestion",
+    element: (
+      <Protected>
+        <MainLayout>
+          <JobSuggestionsPage />
         </MainLayout>
       </Protected>
     ),

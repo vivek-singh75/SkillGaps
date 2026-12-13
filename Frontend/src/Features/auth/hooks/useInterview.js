@@ -1,4 +1,9 @@
-import {generateInterviewReport ,getInterviewReportById , getAllInterviewReports} from "../services/Interview.api"
+import {
+    generateInterviewReport ,
+    getInterviewReportById , 
+    getAllInterviewReports ,
+    jobSuggestionByReportId} from "../services/Interview.api"
+
 import { useContext } from "react"
 import { InterviewContext } from "../../interview/Interview.context.jsx"
 
@@ -10,7 +15,8 @@ export const useInterview =  () => {
         throw new Error("useInterview must be in InterviewProvider"); 
     }
 
-    const {loading , setLoading , report ,setReport , reports, setReports } = context
+    const {loading , setLoading , report ,setReport , 
+        reports, setReports , reportId , setReportId} = context
 
     const generateReport = async (data) => {
         try {
@@ -47,6 +53,7 @@ export const useInterview =  () => {
     const getReportById = async (interviewId) =>{
 
         let response = null
+        setReportId(interviewId)
         try{
             setLoading(true)
             response = await getInterviewReportById(interviewId)
@@ -112,5 +119,28 @@ export const useInterview =  () => {
         }
     };
 
-    return {loading , report, reports ,generateReport , getReportById , getReports}
+    async function handleJobSuggestionByReportId(reportId) {
+        try {
+            setLoading(true)
+
+            const response = await jobSuggestionByReportId(reportId)
+
+            return response;
+
+        } catch (error) {
+            console.log(error)
+        } finally{
+            setLoading(false)
+        }
+    }
+
+    return {loading ,
+        report, 
+        reports ,
+        reportId,
+        generateReport , 
+        getReportById , 
+        getReports , 
+        handleJobSuggestionByReportId
+        }
 }

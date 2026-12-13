@@ -21,6 +21,10 @@ const Navbar = () => {
     navigate("/resume/download");
   };
 
+  const handleJob = ()=>{
+    navigate("/jobSuggestion")
+  }
+
   const handleLogoutFunction = async () => {
     try {
       await handleLogout();
@@ -107,6 +111,16 @@ const Navbar = () => {
             </button>
           )}
 
+          {isInterviewPage && (
+            <button 
+            type="button"
+            className="navbar-resume-btn"
+            onClick={handleJob}
+            >
+              Jobs
+            </button>
+          )}
+
 
           {/* ================= LOGGED OUT ================= */}
           {!user && (
@@ -161,7 +175,7 @@ const Navbar = () => {
           </button>
 
         </div>
-
+ 
 
         {/* ================= MOBILE MENU ================= */}
         {menuOpen && (

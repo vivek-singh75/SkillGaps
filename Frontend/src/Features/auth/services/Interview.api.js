@@ -34,3 +34,10 @@ export const getAllInterviewReports =async ()=>{
 
     return response.data
 }
+
+
+export const jobSuggestionByReportId = async (reportId) => {
+    const response = await api.get(`/api/jobs/job/${reportId}`)
+
+    return response.data
+}

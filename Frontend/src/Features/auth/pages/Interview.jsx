@@ -235,7 +235,6 @@ const renderQuestions = (questions, type) => {
 
                         </button>
 
-
                         {/* ================= ROADMAP ================= */}
 
                         <button
@@ -262,12 +261,9 @@ const renderQuestions = (questions, type) => {
                             </span>
 
                         </button>
-
-
                     </nav>
 
                 </aside>
-
 
                 {/* =====================================================
                     MAIN CONTENT
@@ -275,11 +271,9 @@ const renderQuestions = (questions, type) => {
 
                 <section className="content-panel">
 
-
                     {/* ================= CONTENT HEADING ================= */}
 
                     <header className="content-heading">
-
 
                         {/* ================= TECHNICAL ================= */}
 
