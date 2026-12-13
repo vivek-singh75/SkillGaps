@@ -9,12 +9,13 @@
 
   width: 100%;
   min-width: 100%;
-  height: 72px;
+  height: 68px;
 
-  padding: 0 28px;
+  padding: 0 24px;
 
   display: flex;
   align-items: center;
+  gap: 14px;
 
   box-sizing: border-box;
 
@@ -35,7 +36,7 @@
   display: flex;
   align-items: center;
 
-  gap: 12px;
+  gap: 10px;
 
   text-decoration: none;
 
@@ -43,28 +44,25 @@
 }
 
 .brand-logo {
-  width: 44px;
-  height: 44px;
+  width: 40px;
+  height: 40px;
 
   display: flex;
   align-items: center;
   justify-content: center;
 
-  border-radius: 12px;
+  border-radius: 10px;
+  overflow: hidden;
 
-  background: linear-gradient(
-    135deg,
-    #6366f1,
-    #8b5cf6
-  );
+  flex-shrink: 0;
+}
 
-  color: #ffffff;
+.brand-logo-img {
+  width: 100%;
+  height: 100%;
 
-  font-size: 16px;
-  font-weight: 800;
-
-  box-shadow:
-    0 6px 20px rgba(99, 102, 241, 0.25);
+  object-fit: contain;
+  display: block;
 }
 
 .brand-info {
@@ -79,14 +77,14 @@
 
   color: #ffffff;
 
-  font-size: 19px;
+  font-size: 18px;
   font-weight: 700;
 
   letter-spacing: -0.3px;
 }
 
 .brand-info span {
-  margin-top: 5px;
+  margin-top: 4px;
 
   color: #7f8a9a;
 
@@ -105,15 +103,15 @@
   display: flex;
   align-items: center;
 
-  gap: 8px;
+  gap: 6px;
 
-  margin-left: 42px;
+  margin-left: 24px;
 }
 
 .nav-link {
   position: relative;
 
-  padding: 9px 14px;
+  padding: 8px 13px;
 
   color: #9ba5b5;
 
@@ -123,6 +121,8 @@
   font-weight: 500;
 
   border-radius: 8px;
+
+  white-space: nowrap;
 
   transition:
     color 0.2s ease,
@@ -146,7 +146,7 @@
   display: flex;
   align-items: center;
 
-  gap: 12px;
+  gap: 8px;
 
   flex-shrink: 0;
 }
@@ -161,10 +161,10 @@
   align-items: center;
   justify-content: center;
 
-  min-width: 72px;
-  height: 38px;
+  min-width: 70px;
+  height: 34px;
 
-  padding: 0 16px;
+  padding: 0 14px;
 
   box-sizing: border-box;
 
@@ -177,8 +177,10 @@
 
   text-decoration: none;
 
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
+
+  white-space: nowrap;
 
   transition:
     background 0.2s ease,
@@ -196,22 +198,25 @@
 
 
 /* =========================================================
-   GENERATE RESUME BUTTON
+   EQUAL COMPACT ACTION BUTTONS (GENERATE RESUME / JOBS)
 ========================================================= */
 
 .navbar-resume-btn {
-  height: 40px;
+  width: 132px;
+  height: 32px;
+
+  box-sizing: border-box;
 
   display: inline-flex;
   align-items: center;
   justify-content: center;
 
-  gap: 8px;
+  gap: 5px;
 
-  padding: 0 16px;
+  padding: 0 10px;
 
   border: none;
-  border-radius: 9px;
+  border-radius: 8px;
 
   background: linear-gradient(
     135deg,
@@ -221,15 +226,17 @@
 
   color: #ffffff;
 
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
+  line-height: 1;
 
   cursor: pointer;
 
   white-space: nowrap;
+  flex-shrink: 0;
 
   box-shadow:
-    0 5px 18px rgba(99, 102, 241, 0.22);
+    0 4px 14px rgba(99, 102, 241, 0.22);
 
   transition:
     transform 0.2s ease,
@@ -240,11 +247,11 @@
   transform: translateY(-1px);
 
   box-shadow:
-    0 8px 24px rgba(99, 102, 241, 0.32);
+    0 6px 20px rgba(99, 102, 241, 0.32);
 }
 
 .resume-icon {
-  font-size: 16px;
+  font-size: 13px;
   line-height: 1;
 }
 
@@ -256,9 +263,9 @@
 .user-info {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 
-  padding: 5px 8px;
+  padding: 4px 6px;
 
   border: none;
   outline: none;
@@ -285,8 +292,8 @@
 ========================= */
 
 .user-avatar {
-  width: 40px;
-  height: 40px;
+  width: 34px;
+  height: 34px;
 
   flex-shrink: 0;
 
@@ -304,7 +311,7 @@
 
   color: #ffffff;
 
-  font-size: 15px;
+  font-size: 13px;
   font-weight: 700;
 
   line-height: 1;
@@ -330,6 +337,10 @@
 ========================= */
 
 .user-name {
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+
   color: #c7ccd6;
 
   font-size: 13px;
@@ -345,37 +356,14 @@
 }
 
 
-/* =========================
-   MOBILE
-========================= */
-
-@media (max-width: 600px) {
-
-  .user-info {
-    padding: 4px;
-    gap: 0;
-  }
-
-  .user-name {
-    display: none;
-  }
-
-  .user-avatar {
-    width: 34px;
-    height: 34px;
-
-    font-size: 13px;
-  }
-}
-
 /* =========================================================
    LOGOUT BUTTON
 ========================================================= */
 
 .logout-btn {
-  height: 38px;
+  height: 34px;
 
-  padding: 0 14px;
+  padding: 0 13px;
 
   border: 1px solid #343d4d;
   border-radius: 8px;
@@ -388,6 +376,8 @@
   font-weight: 600;
 
   cursor: pointer;
+
+  white-space: nowrap;
 
   transition:
     background 0.2s ease,
@@ -411,8 +401,8 @@
 .mobile-menu-btn {
   display: none;
 
-  width: 40px;
-  height: 40px;
+  width: 36px;
+  height: 36px;
 
   padding: 0;
 
@@ -427,11 +417,13 @@
   justify-content: center;
   flex-direction: column;
 
-  gap: 5px;
+  gap: 4.5px;
+
+  flex-shrink: 0;
 }
 
 .mobile-menu-btn span {
-  width: 19px;
+  width: 17px;
   height: 2px;
 
   border-radius: 2px;
@@ -449,8 +441,8 @@
 .mobile-menu {
   position: absolute;
 
-  top: calc(100% + 1px);
-  right: 16px;
+  top: calc(100% + 6px);
+  right: 14px;
 
   width: 220px;
 
@@ -471,13 +463,15 @@
 
   box-shadow:
     0 16px 40px rgba(0, 0, 0, 0.45);
+
+  z-index: 1050;
 }
 
 .mobile-menu a,
 .mobile-logout-btn {
   width: 100%;
 
-  padding: 11px 12px;
+  padding: 10px 12px;
 
   box-sizing: border-box;
 
@@ -548,7 +542,7 @@
   width: 100%;
   max-width: 390px;
 
-  padding: 26px;
+  padding: 24px;
 
   box-sizing: border-box;
 
@@ -569,17 +563,29 @@
 
   color: #ffffff;
 
-  font-size: 20px;
+  font-size: 19px;
   font-weight: 700;
 }
 
 .logout-popup p {
-  margin: 0 0 24px;
+  margin: 0 0 18px;
 
   color: #8994a5;
 
   font-size: 14px;
   line-height: 1.5;
+}
+
+.logout-error {
+  margin: 0 0 18px !important;
+  padding: 10px 12px;
+
+  border-radius: 8px;
+  border: 1px solid rgba(248, 113, 113, 0.35);
+  background: rgba(239, 68, 68, 0.12);
+  color: #fca5a5 !important;
+
+  font-size: 13px !important;
 }
 
 
@@ -597,9 +603,9 @@
 
 .cancel-logout,
 .confirm-logout {
-  height: 40px;
+  height: 38px;
 
-  padding: 0 18px;
+  padding: 0 16px;
 
   border-radius: 8px;
 
@@ -637,15 +643,14 @@
 
 
 /* =========================================================
-   TABLET
+   TABLET (<= 900px)
 ========================================================= */
 
 @media (max-width: 900px) {
-
   .dashboard-navbar {
-    height: 68px;
-
-    padding: 0 20px;
+    height: 64px;
+    padding: 0 16px;
+    gap: 8px;
   }
 
   .dashboard-nav-links {
@@ -656,6 +661,11 @@
     display: none;
   }
 
+  .brand-logo {
+    width: 36px;
+    height: 36px;
+  }
+
   .mobile-menu-btn {
     display: flex;
   }
@@ -664,64 +674,56 @@
     display: none;
   }
 
-  /*
-    Generate Resume remains visible
-    in the top navbar on tablet.
-  */
-
   .navbar-resume-btn {
-    height: 38px;
-
-    padding: 0 13px;
-
-    font-size: 12px;
+    width: 118px;
+    height: 30px;
+    padding: 0 8px;
+    font-size: 11.5px;
   }
 
   .user-name {
-    max-width: 100px;
+    max-width: 95px;
   }
 }
 
 
 /* =========================================================
-   MOBILE
+   MOBILE (<= 600px)
 ========================================================= */
 
 @media (max-width: 600px) {
-
   .dashboard-navbar {
-    height: 64px;
-
-    padding: 0 14px;
+    height: 58px;
+    padding: 0 10px;
+    gap: 6px;
   }
 
   .brand-logo {
-    width: 38px;
-    height: 38px;
-
-    border-radius: 10px;
-
-    font-size: 14px;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
   }
 
   .dashboard-auth {
-    gap: 7px;
+    gap: 5px;
   }
 
   .navbar-resume-btn {
-    height: 36px;
-
-    padding: 0 10px;
-
-    gap: 5px;
-
-    border-radius: 8px;
-
-    font-size: 11px;
+    width: 96px;
+    height: 28px;
+    padding: 0 6px;
+    gap: 3px;
+    border-radius: 7px;
+    font-size: 10.5px;
   }
 
   .resume-icon {
-    font-size: 14px;
+    font-size: 12px;
+  }
+
+  .user-info {
+    padding: 2px;
+    gap: 0;
   }
 
   .user-name {
@@ -729,55 +731,55 @@
   }
 
   .user-avatar {
-    width: 34px;
-    height: 34px;
-
-    font-size: 13px;
+    width: 30px;
+    height: 30px;
+    font-size: 12px;
   }
 
   .login-btn {
-    min-width: 64px;
-    height: 36px;
-
-    padding: 0 12px;
-
-    font-size: 13px;
+    min-width: 58px;
+    height: 30px;
+    padding: 0 10px;
+    font-size: 12px;
   }
 
   .mobile-menu-btn {
-    width: 36px;
-    height: 36px;
+    width: 32px;
+    height: 32px;
   }
 
   .mobile-menu {
-    right: 12px;
-
-    width: calc(100% - 24px);
-
+    right: 10px;
+    width: calc(100% - 20px);
     max-width: 320px;
   }
 }
 
 
 /* =========================================================
-   SMALL MOBILE
+   SMALL MOBILE (<= 400px)
 ========================================================= */
 
 @media (max-width: 400px) {
-
   .dashboard-navbar {
-    padding: 0 10px;
+    padding: 0 8px;
+    gap: 4px;
   }
 
   .brand-logo {
-    width: 36px;
-    height: 36px;
+    width: 28px;
+    height: 28px;
+  }
+
+  .dashboard-auth {
+    gap: 4px;
   }
 
   .navbar-resume-btn {
-    padding: 0 8px;
-
-    font-size: 10px;
+    width: 82px;
+    height: 26px;
+    padding: 0 4px;
+    font-size: 9.5px;
   }
 
   .navbar-resume-btn .resume-icon {
@@ -785,13 +787,14 @@
   }
 
   .user-avatar {
-    width: 32px;
-    height: 32px;
+    width: 28px;
+    height: 28px;
+    font-size: 11px;
   }
 
   .mobile-menu-btn {
-    width: 34px;
-    height: 34px;
+    width: 30px;
+    height: 30px;
   }
 }
 

@@ -15,11 +15,15 @@ const Protected = ({ children }) => {
     );
   }
 
-  if (!user) {
+  const hasValidUser = Boolean(
+    user && (user._id || user.id || user.email || user.username)
+  );
+
+  if (!hasValidUser) {
     return <Navigate to="/login" replace />;
   }
 
-  return children;
+  return children ?? null;
 };
 
 export default Protected;

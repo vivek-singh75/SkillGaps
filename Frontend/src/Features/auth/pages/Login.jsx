@@ -1,25 +1,24 @@
-
 import React, { useState } from "react";
-import axios from "axios";
 import "../form.style.scss";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 import Loading from "../components/loadingAnimation/Loading";
 
-const API_URL = import.meta.env.VITE_API_URL;
-
 const Login = () => {
     const navigate = useNavigate();
-    const { loading, startButtonLoading,
-        stopButtonLoading, isButtonLoading ,
-          handleLogin ,handleVerifyEmailForOTP ,
-          handleVerifyOTPAuth ,handleResendOTP ,
-          handleUpdatePassword} = useAuth();
+    const {
+        loading,
+        handleLogin,
+        handleVerifyEmailForOTP,
+        handleVerifyOTPAuth,
+        handleUpdatePassword,
+    } = useAuth();
 
     // Login states
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [showPassword, setShowPassword] = useState(false);
+    const [loginError, setLoginError] = useState("");
 
     // Password reset states
     const [showResetOTP, setShowResetOTP] = useState(false);
@@ -60,42 +59,44 @@ const Login = () => {
 
         if (loading) return;
 
+        setLoginError("");
+
         const cleanEmail = email.trim();
         const cleanPassword = password.trim();
 
         if (!cleanEmail) {
-            alert("Please enter your email.");
+            setLoginError("Please enter your email.");
             return;
         }
 
         const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
         if (!emailPattern.test(cleanEmail)) {
-            alert("Please enter a valid email address.");
+            setLoginError("Please enter a valid email address.");
             return;
         }
 
         if (!cleanPassword) {
-            alert("Please enter your password.");
+            setLoginError("Please enter your password.");
             return;
         }
 
         if (cleanPassword.length < 6) {
-            alert("Password must be at least 6 characters.");
+            setLoginError("Password must be at least 6 characters.");
             return;
         }
 
         try {
             await handleLogin({
                 email: cleanEmail,
-                password: cleanPassword
+                password: cleanPassword,
             });
 
             navigate("/");
         } catch (error) {
             console.error("Login failed:", error);
 
-            alert(
+            setLoginError(
                 getErrorMessage(
                     error,
                     "Login failed. Please check your email and password."
@@ -165,9 +166,7 @@ const Login = () => {
             setResetError("");
             setResetMessage("");
 
-            const response = await handleVerifyEmailForOTP( cleanEmail );
-
-            const result = response;
+            const result = await handleVerifyEmailForOTP(cleanEmail);
 
             if (result?.success === false) {
                 throw new Error(
@@ -181,7 +180,6 @@ const Login = () => {
                 result?.message ||
                 "OTP has been sent to your email."
             );
-
         } catch (error) {
             console.error("Send OTP failed:", error);
 
@@ -191,7 +189,6 @@ const Login = () => {
                     "Unable to send OTP. Please try again."
                 )
             );
-
         } finally {
             setResending(false);
         }
@@ -216,9 +213,7 @@ const Login = () => {
             setResetError("");
             setResetMessage("");
 
-            const result = await handleVerifyOTPAuth(resendEmail.trim(), otp );
-
-            console.log(result)
+            const result = await handleVerifyOTPAuth(resendEmail.trim(), otp);
 
             if (result?.success !== true) {
                 throw new Error(
@@ -226,15 +221,10 @@ const Login = () => {
                 );
             }
 
-            // Support the API response token inside data or at root.
             const token =
                 result?.resetToken ||
                 result?.data?.resetToken ||
-                result?.accessToken ||
-                result?.data?.resetToken;
-
-            console.log(token)
-
+                result?.accessToken;
 
             if (!token) {
                 throw new Error(
@@ -250,7 +240,6 @@ const Login = () => {
                 result?.message ||
                 "OTP verified successfully. You can now set a new password."
             );
-
         } catch (error) {
             console.error("OTP verification failed:", error);
 
@@ -260,7 +249,6 @@ const Login = () => {
                     "OTP verification failed. Please try again."
                 )
             );
-
         } finally {
             setResending(false);
         }
@@ -302,11 +290,11 @@ const Login = () => {
             setResetError("");
             setResetMessage("");
 
-            console.log(resetToken)
-
-            const response = await handleUpdatePassword(  resetToken, resendEmail.trim() , newPassword)
-
-            const result = response;
+            const result = await handleUpdatePassword(
+                resetToken,
+                resendEmail.trim(),
+                newPassword
+            );
 
             if (result?.success !== true) {
                 throw new Error(
@@ -319,15 +307,12 @@ const Login = () => {
                 "Password changed successfully. You can now login."
             );
 
-            // Clear sensitive values
             setResetToken("");
             setNewPassword("");
             setConfirmPassword("");
             setOtp("");
 
-            // Show success message before closing
             setResetStep("success");
-
         } catch (error) {
             console.error("Password reset failed:", error);
 
@@ -337,7 +322,6 @@ const Login = () => {
                     "Unable to change password. Please try again."
                 )
             );
-
         } finally {
             setResending(false);
         }
@@ -367,6 +351,12 @@ const Login = () => {
                     Login
                 </h1>
 
+                {loginError && (
+                    <div className="reset-alert reset-error" role="alert">
+                        {loginError}
+                    </div>
+                )}
+
                 <form onSubmit={formHandler}>
 
                     {/* EMAIL */}
@@ -381,7 +371,10 @@ const Login = () => {
                             name="email"
                             type="email"
                             value={email}
-                            onChange={(e) => setEmail(e.target.value)}
+                            onChange={(e) => {
+                                setEmail(e.target.value);
+                                if (loginError) setLoginError("");
+                            }}
                             placeholder="Enter your email"
                             autoComplete="email"
                             required
@@ -400,7 +393,10 @@ const Login = () => {
                             name="password"
                             type={showPassword ? "text" : "password"}
                             value={password}
-                            onChange={(e) => setPassword(e.target.value)}
+                            onChange={(e) => {
+                                setPassword(e.target.value);
+                                if (loginError) setLoginError("");
+                            }}
                             placeholder="Enter your Password"
                             autoComplete="current-password"
                             minLength={6}
