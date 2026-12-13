@@ -8,7 +8,8 @@ const app = express();
 const authRoute = require("./routes/auth.route");
 const interviewRouter = require("./routes/interview.route");
 const resumeRouter = require("./routes/resume.route");
-const resetPasswordRouter = require("./routes/resetPassword.route")
+const resetPasswordRouter = require("./routes/resetPassword.route");
+const jobsRouter = require("./routes/suggestJob.route")
 
 app.use(express.json());
 app.use(cookieParser());
@@ -38,6 +39,7 @@ app.use("/api/auth", authRoute);
 app.use("/api/interviewReport", interviewRouter);
 app.use("/api/resume", resumeRouter);
 app.use("/api/reset" , resetPasswordRouter);
+app.use("/api/jobs" , jobsRouter);
 
 
 module.exports = app;

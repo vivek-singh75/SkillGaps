@@ -9,4 +9,4 @@ const resumeGen = require("../controller/resume.controller")
 
 resumeRouter.post("/generate" ,authMiddleware.authUser,  upload.single("resume") , resumeGen.generateResumeController)
 
-module.exports = resumeRouter
+module.exports = resumeRouter   
