@@ -7,6 +7,7 @@ const bcrypt = require("bcryptjs");
 const config = require("../config/config");
 const crypto = require("crypto");
 const { sendVerificationEmail } = require("../services/email.service");
+const AppError = require("../utils/AppError")
 
 /**
  * 
@@ -20,9 +21,7 @@ async function registerUserController(req, res) {
         const { username, email, password } = req.body;
 
         if (!username || !email || !password) {
-            return res.status(400).json({
-                message: "Enter All Details"
-            });
+            return next(new AppError("Enter All Details", 400));
         }
 
         const existingUser = await userModel.findOne({
@@ -33,17 +32,11 @@ async function registerUserController(req, res) {
 
             // User exists but has not verified email
             if (!existingUser.isVerified) {
-                return res.status(403).json({
-                    message: "Account Already Exists But Email is Not Verified",
-                    needsVerification: true,
-                    email: existingUser.email
-                });
+                return next(new AppError("Account Already Exists But Email is Not verified", 400));
             }
 
             // User exists and is already verified
-            return res.status(409).json({
-                message: "User already exists"
-            });
+            return next(new AppError("User Allready Exist", 409));
         }
 
         const hash = await bcrypt.hash(password, 10);
@@ -92,159 +85,110 @@ async function registerUserController(req, res) {
 
         console.error("Register error:", error);
 
-        return res.status(500).json({
-            message: "Something went wrong"
-        });
+        return next(error)
     }
 }
 
 
-async function resendEmailController(req, res) {
+async function resendEmailController(req, res, next) {
+    let remainingSeconds = 0;
 
     try {
-
         const { email } = req.body;
 
         if (!email) {
-            return res.status(400).json({
-                message: "Email is required"
-            });
+            return next(new AppError("Email is required", 400));
         }
 
-
-        const user = await userModel.findOne({
-            email
-        });
-
+        const user = await userModel.findOne({ email });
 
         if (!user) {
-            return res.status(404).json({
-                message: "Account not found"
-            });
+            return next(new AppError("Account not found", 404));
         }
-
 
         // =========================
         // ALREADY VERIFIED
         // =========================
 
         if (user.isVerified) {
-            return res.status(400).json({
-                message: "Email is already verified"
-            });
+            return next(new AppError("Email is already verified", 400));
         }
-
 
         // =========================
         // MAXIMUM 3 RESENDS
         // =========================
 
         if (user.resendCount >= 3) {
-
-            return res.status(429).json({
-                message:
-                    "You have reached the maximum resend limit. Please try again later."
-            });
+            return next(
+                new AppError(
+                    "You have reached the maximum resend limit. Please try again later.",
+                    429
+                )
+            );
         }
-
 
         // =========================
         // 1 MINUTE COOLDOWN
         // =========================
 
         if (user.lastResendAt) {
-
-            const oneMinute =
-                60 * 1000;
-
-            const timePassed =
-                Date.now() -
-                user.lastResendAt.getTime();
-
+            const oneMinute = 60 * 1000;
+            const timePassed = Date.now() - new Date(user.lastResendAt).getTime();
 
             if (timePassed < oneMinute) {
+                remainingSeconds = Math.ceil((oneMinute - timePassed) / 1000);
 
-                const remainingSeconds =
-                    Math.ceil(
-                        (oneMinute - timePassed) / 1000
-                    );
+                const err = new AppError(
+                    `Please wait ${remainingSeconds} seconds before requesting another email.`,
+                    429
+                );
+                err.remainingSeconds = remainingSeconds;
+                err.remainingResends = Math.max(0, 3 - (user.resendCount || 0));
 
-                return res.status(429).json({
-                    message:
-                        `Please wait ${remainingSeconds} seconds before requesting another email.`,
-                    remainingSeconds
-                });
+                return next(err);
             }
         }
-
 
         // =========================
         // GENERATE NEW TOKEN
         // =========================
 
-        const verificationToken =
-            crypto.randomBytes(32).toString("hex");
+        const verificationToken = crypto.randomBytes(32).toString("hex");
 
+        user.verificationToken = verificationToken;
+        user.verificationTokenExpires = new Date(Date.now() + 15 * 60 * 1000);
 
-        user.verificationToken =
-            verificationToken;
-
-        user.verificationTokenExpires =
-            new Date(
-                Date.now() + 15 * 60 * 1000
-            );
-
-
-        user.resendCount += 1;
-
+        user.resendCount = (user.resendCount || 0) + 1;
         user.lastResendAt = new Date();
 
-
         await user.save();
-
 
         // =========================
         // SEND EMAIL
         // =========================
 
-        await sendVerificationEmail(
-            user.email,
-            verificationToken
-        );
-
+        await sendVerificationEmail(user.email, verificationToken);
 
         return res.status(200).json({
-
-            message:
-                "Verification email sent successfully.",
-
-            remainingResends:
-                3 - user.resendCount,
-
+            success: true,
+            message: "Verification email sent successfully.",
+            remainingResends: Math.max(0, 3 - user.resendCount),
             cooldownSeconds: 60
         });
-
-
     } catch (error) {
-
-        return res.status(429).json({
-        message: `Please wait ${remainingSeconds} seconds before requesting another email.`,
-        remainingSeconds,
-        remainingResends: 3 - user.resendCount
-    });
+        return next(error);
     }
 }
 
-async function verifyEmailController(req, res) {
+
+async function verifyEmailController(req, res, next) {
 
     try {
 
         const { token } = req.query;
 
         if (!token) {
-            return res.status(400).json({
-                message: "Verification token is missing"
-            });
+            return next(new AppError("Verification token is missing", 400));
         }
 
         const user = await userModel.findOne({
@@ -255,9 +199,7 @@ async function verifyEmailController(req, res) {
         });
 
         if (!user) {
-            return res.status(400).json({
-                message: "Invalid or expired verification link"
-            });
+            return next(new AppError("Invalid or expired verification link", 400));
         }
 
         // Verify user
@@ -273,71 +215,74 @@ async function verifyEmailController(req, res) {
         await user.save();
 
         return res.status(200).json({
+            success: true,
             message: "Email verified successfully"
         });
 
     } catch (error) {
-
-        console.error("Email verification error:", error);
-
-        return res.status(500).json({
-            message: "Email verification failed"
-        });
+        return next(error);
     }
 }
 
-async function loginController(req , res) {
 
-    const {email , password} = req.body;
+async function loginController(req, res, next) {
+    try {
+        const { email, password } = req.body;
 
-    const user = await userModel.findOne({email});
-
-    if(!user){
-        return res.status(402).json({message : "user not exist"});
-    }
-    
-    const isPasswordValid = await bcrypt.compare(password , user.password);
-    
-    if(!isPasswordValid){
-        return res.status(409).json({message : "password is inValid"})
-    }
-
-    const token = jwt.sign({
-        userId : user._id
-    }, config.JWT_KEY, 
-        {
-            expiresIn: "15d"
-        } );
-  
-    //res.cookie("token" , token);
-    res.cookie("token", token, {
-        httpOnly: true,
-        secure: true,
-        sameSite: "none",
-        path: "/",
-        maxAge: 15 * 24 * 60 * 60 * 1000
-    });
-
-    res.status(202).json({
-        message: "user loggedIn successfully",
-        user:{
-            id: user._id,
-            username : user.username,
-            email : user.email
+        if (!email || !password) {
+            return next(new AppError("Email and password are required", 400));
         }
-    });
 
+        const user = await userModel.findOne({ email });
+
+        if (!user) {
+            return next(new AppError("User does not exist", 404));
+        }
+
+        const isPasswordValid = await bcrypt.compare(password, user.password);
+
+        if (!isPasswordValid) {
+            return next(new AppError("Password is invalid", 401));
+        }
+
+        const token = jwt.sign(
+            {
+                userId: user._id
+            },
+            config.JWT_KEY,
+            {
+                expiresIn: "15d"
+            }
+        );
+
+        res.cookie("token", token, {
+            httpOnly: true,
+            secure: true,
+            sameSite: "none",
+            path: "/",
+            maxAge: 15 * 24 * 60 * 60 * 1000
+        });
+
+        return res.status(200).json({
+            success: true,
+            message: "User logged in successfully",
+            user: {
+                id: user._id,
+                username: user.username,
+                email: user.email
+            }
+        });
+    } catch (error) {
+        return next(error);
+    }
 }
 
-
-async function logoutController(req, res) {
+async function logoutController(req, res, next) {
     try {
         const token = req.cookies?.token;
 
         if (!token) {
-            return res.status(401).json({
-                message: "User is not logged in"
-            });
+            return next(new AppError("User is not logged in", 401));
         }
 
         await tokenBlackListModel.create({
@@ -352,26 +297,23 @@ async function logoutController(req, res) {
         });
 
         return res.status(200).json({
+            success: true,
             message: "Logout successful"
         });
-
     } catch (error) {
-        console.error("Logout error:", error);
-
-        return res.status(500).json({
-            message: "Logout failed"
-        });
+        return next(error);
     }
 }
 
 
-async function getMe(req, res) {
+async function getMe(req, res, next) {
     try {
         const token = req.cookies?.token;
 
         // No token = not logged in
         if (!token) {
             return res.status(200).json({
+                success: true,
                 user: null
             });
         }
@@ -383,6 +325,7 @@ async function getMe(req, res) {
 
         if (isBlacklisted) {
             return res.status(200).json({
+                success: true,
                 user: null
             });
         }
@@ -396,25 +339,31 @@ async function getMe(req, res) {
 
         if (!user) {
             return res.status(200).json({
+                success: true,
                 user: null
             });
         }
 
         return res.status(200).json({
+            success: true,
             user
         });
 
     } catch (error) {
+        // Expired / invalid JWT ko graceful { user: null } hi rakha hai
+        if (error.name === "JsonWebTokenError" || error.name === "TokenExpiredError") {
+            return res.status(200).json({
+                success: true,
+                user: null
+            });
+        }
 
-        // Expired / invalid token
-        return res.status(200).json({
-            user: null
-        });
+        // Baaki unexpected DB/server errors centralized errorMiddleware ko bhejein
+        return next(error);
     }
 }
 
-
-async function updateUserDetails(req, res) {
+async function updateUserDetails(req, res, next) {
   try {
     const userId = req.user.userId;
 
@@ -423,35 +372,30 @@ async function updateUserDetails(req, res) {
     const user = await userModel.findById(userId);
 
     if (!user) {
-      return res.status(404).json({
-        message: "User not found",
-      });
+      return next(new AppError("User not found", 404));
     }
 
     // Email change ho raha hai
-    if (email && email !== user.email) {
-
+    if (email && email.toLowerCase() !== user.email) {
       const existingUser = await userModel.findOne({
         email: email.toLowerCase(),
         _id: { $ne: userId },
       });
 
       if (existingUser) {
-        return res.status(409).json({
-          message: "Email is already registered with another account",
-        });
+        return next(
+          new AppError("Email is already registered with another account", 409)
+        );
       }
     }
 
     user.username = username ?? user.username;
-    user.email = email
-      ? email.toLowerCase()
-      : user.email;
+    user.email = email ? email.toLowerCase() : user.email;
 
     await user.save();
 
     return res.status(200).json({
-        success : true,
+      success: true,
       message: "User details updated successfully",
       user: {
         id: user._id,
@@ -459,84 +403,81 @@ async function updateUserDetails(req, res) {
         email: user.email,
       },
     });
-
   } catch (error) {
-    console.error("Update user error:", error);
-
-    return res.status(500).json({
-      message: "Failed to update user details",
-      success: false
-    });
+    return next(error);
   }
-};
-
-
-async function updateUserpassword(req , res) {
-    const user = req.user;
-
-    const {newPassword ,currentPassword ,confirmPassword} = req.body;
-
-    
-    if(!user){
-        return res.status(500).json({
-            message : "user details not availble"
-        });
-    }
-
-    if(newPassword !==confirmPassword){
-        return res.status(403).json({
-            message : "newPassword and confirmPassword are not same"
-        });
-    }
-
-    const userDetails =await userModel.findById(user.userId);
-
-    const isCurrentPasswordValid = await bcrypt.compare(currentPassword , userDetails.password);
-    
-    if(!isCurrentPasswordValid){
-        return res.status(409).json({message : "password is inValid"});
-    }
-
-    const hashedPassword = await bcrypt.hash(newPassword, 10);
-
-    const passwordUpdated = await userModel.findByIdAndUpdate(user.userId,
-        {
-            password : hashedPassword  
-        }
-    );
-
-    
-    return res.status(206).json({
-        message : "password changed successfully",
-    })
-
 }
 
 
-async function deleteAccController(req, res) {
-
+async function updateUserpassword(req, res, next) {
     try {
-        const user = req.user.userId;
+        const user = req.user;
+        const { newPassword, currentPassword, confirmPassword } = req.body;
+
+        if (!user || !user.userId) {
+            return next(new AppError("Unauthorized: user details not available", 401));
+        }
+
+        if (!currentPassword || !newPassword || !confirmPassword) {
+            return next(
+                new AppError("Current password, new password, and confirm password are required", 400)
+            );
+        }
+
+        if (newPassword !== confirmPassword) {
+            return next(
+                new AppError("New password and confirm password do not match", 400)
+            );
+        }
+
+        const userDetails = await userModel.findById(user.userId);
+
+        if (!userDetails) {
+            return next(new AppError("User not found", 404));
+        }
+
+        const isCurrentPasswordValid = await bcrypt.compare(
+            currentPassword,
+            userDetails.password
+        );
+
+        if (!isCurrentPasswordValid) {
+            return next(new AppError("Current password is invalid", 401));
+        }
+
+        const hashedPassword = await bcrypt.hash(newPassword, 10);
+
+        await userModel.findByIdAndUpdate(user.userId, {
+            password: hashedPassword
+        });
+
+        return res.status(200).json({
+            success: true,
+            message: "Password changed successfully"
+        });
+    } catch (error) {
+        return next(error);
+    }
+}
+
+
+async function deleteAccController(req, res, next) {
+    try {
+        const user = req.user?.userId;
         const { password } = req.body;
 
         if (!user) {
-            return res.status(404).json({
-                message: "User not available"
-            });
+            return next(new AppError("User not available", 401));
         }
 
         if (!password) {
-            return res.status(400).json({
-                message: "Please enter your password"
-            });
+            return next(new AppError("Please enter your password", 400));
         }
 
         const userDetails = await userModel.findById(user);
 
         if (!userDetails) {
-            return res.status(404).json({
-                message: "User details not found"
-            });
+            return next(new AppError("User details not found", 404));
         }
 
         const isCurrentPasswordValid = await bcrypt.compare(
@@ -545,9 +486,7 @@ async function deleteAccController(req, res) {
         );
 
         if (!isCurrentPasswordValid) {
-            return res.status(401).json({
-                message: "Password is invalid or incorrect"
-            });
+            return next(new AppError("Password is invalid or incorrect", 401));
         }
 
         /*=====================================
@@ -573,35 +512,24 @@ async function deleteAccController(req, res) {
 
             // Commit transaction
             await session.commitTransaction();
-
         } catch (error) {
-
             // Rollback everything
             await session.abortTransaction();
 
             // Send error to outer catch
             throw error;
-
         } finally {
-            await session.endSession();
+            session.endSession();
         }
 
         return res.status(200).json({
             success: true,
             message: "Account deleted successfully"
         });
-
     } catch (error) {
-
-        console.error("Account deletion failed:", error);
-
-        return res.status(500).json({
-            success: false,
-            message: "Account deletion failed"
-        });
+        return next(error);
     }
 }
-
 
 
 

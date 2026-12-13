@@ -1,40 +1,37 @@
-const jwt = require('jsonwebtoken');
-const tokenBlackListModel  = require("../models/blacklist.model");
-const config = require("../config/config")
+const jwt = require("jsonwebtoken");
+const tokenBlackListModel = require("../models/blacklist.model");
+const config = require("../config/config");
+const AppError = require("../utils/AppError");
 
-async function authUser(req , res , next) {
-    const token =  req.cookies?.token;
 
-    if(!token){
-        return res.status(401).json({
-            message : "token is not availble"
-        });
-    }
-    
-    const isTokenIsBlacklisted = await tokenBlackListModel.findOne({token});
-
-    if(isTokenIsBlacklisted){
-        return res.status(401).json({
-            message : "cookie is not valid  "
-        }); 
-    }
-
+async function authUser(req, res, next) {
     try {
-        const decoded = jwt.verify(token , process.env.JWT_KEY);
+        const token = req.cookies?.token;
+
+        if (!token) {
+            return next(new AppError("Token is not available", 401));
+        }
+
+        const isTokenIsBlacklisted = await tokenBlackListModel.findOne({ token });
+
+        if (isTokenIsBlacklisted) {
+            return next(new AppError("Cookie is not valid", 401));
+        }
+
+        const secretKey = config.JWT_KEY || process.env.JWT_KEY;
+        const decoded = jwt.verify(token, secretKey);
+
         req.user = decoded;
-
-        next()
-
+        return next();
     } catch (error) {
-        console.log(`error in authMiddleware ${error}`)
-        return res.status(401).json({
-            message : "error in middleware"
-        });
+        if (error.name === "JsonWebTokenError" || error.name === "TokenExpiredError") {
+            return next(new AppError("Invalid or expired token", 401));
+        }
+
+        return next(error);
     }
-    
 }
 
-
-module.exports= {
+module.exports = {
     authUser,
-}
+};

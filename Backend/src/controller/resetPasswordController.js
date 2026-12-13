@@ -5,55 +5,54 @@ const { sendOTP } = require("../services/email.service");
 
 const crypto = require("crypto");
 const bcrypt = require("bcryptjs");
+const AppError = require("../utils/AppError");
+
 
 
 // Common function: Generate and save OTP
 async function generateAndSendOTP(user) {
+    if (!user?._id || !user?.email) {
+        throw new AppError("Valid user details are required to send OTP", 400);
+    }
 
     const otp = crypto.randomInt(1000, 10000).toString();
-
     const otpHash = await bcrypt.hash(otp, 10);
-
     const expireAt = new Date(Date.now() + 5 * 60 * 1000);
 
-    // Create new record OR update existing record
     await resetPasswordModel.findOneAndUpdate(
         { userId: user._id },
         {
             $set: {
-                email: user.email,
+                email: user.email.toLowerCase(),
                 otpHash,
                 expireAt,
                 attempt: 0,
                 verified: false,
                 resetTokenHash: null,
-                resetTokenExpireAt: null
-            }
+                resetTokenExpireAt: null,
+            },
         },
         {
-            returnDocument: "after",
+            new: true,
             upsert: true,
-            setDefaultsOnInsert: true
+            setDefaultsOnInsert: true,
         }
     );
 
     await sendOTP(user.email, otp);
 }
 
-
 // 1. Verify Email / Send OTP
-async function verifyEmail(req, res) {
-
+async function verifyEmail(req, res, next) {
     try {
         const { email } = req.body;
-        if (!email) {
-            return res.status(400).json({
-                success: false,
-                message: "Email not provided"
-            });
+
+        if (!email || typeof email !== "string" || !email.trim()) {
+            return next(new AppError("Email not provided", 400));
         }
 
-        const user = await userModel.findOne({ email });
+        const normalizedEmail = email.trim().toLowerCase();
+        const user = await userModel.findOne({ email: normalizedEmail });
 
         // Generic response to avoid email enumeration
         if (!user) {
@@ -69,69 +68,51 @@ async function verifyEmail(req, res) {
             success: true,
             message: "OTP sent successfully"
         });
-
     } catch (error) {
-
-        console.log(error);
-
-        return res.status(500).json({
-            success: false,
-            message: "Unable to send OTP"
-        });
+        return next(error);
     }
 }
 
 
 // 2. Verify OTP
-async function verifyOTP(req, res) {
-
+async function verifyOTP(req, res, next) {
     try {
-
         const { otp, email } = req.body;
 
-        if (!otp || !email) {
-            return res.status(400).json({
-                success: false,
-                message: "Email and OTP are required"
-            });
+        if (!otp || !email || typeof email !== "string" || !email.trim()) {
+            return next(new AppError("Email and OTP are required", 400));
         }
 
-        const otpData = await resetPasswordModel.findOne({ email });
+        const normalizedEmail = email.trim().toLowerCase();
+        const otpData = await resetPasswordModel.findOne({ email: normalizedEmail });
 
         if (!otpData) {
-            return res.status(400).json({
-                success: false,
-                message: "Invalid or expired OTP"
-            });
+            return next(new AppError("Invalid or expired OTP", 400));
         }
 
         // Check OTP state before bcrypt comparison
         if (
             otpData.verified ||
             !otpData.otpHash ||
+            !otpData.expireAt ||
             otpData.expireAt <= new Date()
         ) {
-            return res.status(401).json({
-                success: false,
-                message: "Invalid or expired OTP"
-            });
+            return next(new AppError("Invalid or expired OTP", 401));
         }
 
         if (otpData.attempt >= 5) {
-            return res.status(429).json({
-                success: false,
-                message: "Maximum attempts reached. Please resend OTP."
-            });
+            return next(
+                new AppError("Maximum attempts reached. Please resend OTP.", 429)
+            );
         }
 
         const isOtpCorrect = await bcrypt.compare(
-            otp.toString(),
+            otp.toString().trim(),
             otpData.otpHash
         );
 
         // Incorrect OTP: increment attempt in one query
         if (!isOtpCorrect) {
-
             const failedAttempt = await resetPasswordModel.findOneAndUpdate(
                 {
                     _id: otpData._id,
@@ -142,24 +123,27 @@ async function verifyOTP(req, res) {
                 {
                     $inc: { attempt: 1 }
                 },
-                { returnDocument: "after" }
+                { new: true }
             );
 
             if (!failedAttempt) {
-                return res.status(429).json({
-                    success: false,
-                    message: "Maximum attempts reached or OTP expired. Please resend OTP."
-                });
+                return next(
+                    new AppError(
+                        "Maximum attempts reached or OTP expired. Please resend OTP.",
+                        429
+                    )
+                );
             }
 
-            return res.status(
-                failedAttempt.attempt >= 5 ? 429 : 401
-            ).json({
-                success: false,
-                message: failedAttempt.attempt >= 5
-                    ? "Maximum attempts reached. Please resend OTP."
-                    : "Incorrect OTP"
-            });
+            const isMaxReached = failedAttempt.attempt >= 5;
+            return next(
+                new AppError(
+                    isMaxReached
+                        ? "Maximum attempts reached. Please resend OTP."
+                        : "Incorrect OTP",
+                    isMaxReached ? 429 : 401
+                )
+            );
         }
 
         // Correct OTP: generate reset token
@@ -191,14 +175,11 @@ async function verifyOTP(req, res) {
                     expireAt: resetTokenExpireAt
                 }
             },
-            { returnDocument: "after" }
+            { new: true }
         );
 
         if (!afterUpdate) {
-            return res.status(401).json({
-                success: false,
-                message: "OTP is invalid or expired"
-            });
+            return next(new AppError("OTP is invalid or expired", 401));
         }
 
         return res.status(200).json({
@@ -206,34 +187,23 @@ async function verifyOTP(req, res) {
             message: "OTP verification successful",
             resetToken
         });
-
     } catch (error) {
-
-        console.log(error);
-
-        return res.status(500).json({
-            success: false,
-            message: "OTP verification failed"
-        });
+        return next(error);
     }
 }
 
 
 // 3. Resend OTP
-async function resendOTP(req, res) {
-
+async function resendOTP(req, res, next) {
     try {
-
         const { email } = req.body;
 
-        if (!email) {
-            return res.status(400).json({
-                success: false,
-                message: "Email not provided"
-            });
+        if (!email || typeof email !== "string" || !email.trim()) {
+            return next(new AppError("Email not provided", 400));
         }
 
-        const user = await userModel.findOne({ email });
+        const normalizedEmail = email.trim().toLowerCase();
+        const user = await userModel.findOne({ email: normalizedEmail });
 
         if (!user) {
             return res.status(200).json({
@@ -249,94 +219,81 @@ async function resendOTP(req, res) {
             success: true,
             message: "New OTP sent successfully"
         });
-
     } catch (error) {
-
-        console.log(error);
-
-        return res.status(500).json({
-            success: false,
-            message: "Unable to resend OTP"
-        });
+        return next(error);
     }
 }
 
 
-async function updatePasswordController(req , res) {
-
+async function updatePasswordController(req, res, next) {
     try {
-        const {resetToken , email , newPassword} = req.body;
+        const { resetToken, email, newPassword } = req.body;
 
-        if(!resetToken || !email || !newPassword){
-            return res.status(401).json({
-                success: false,
-                message : "Token or Email or Password is not Received"
-            })
-        } 
+        if (!resetToken || !email || !newPassword || typeof email !== "string" || !email.trim()) {
+            return next(
+                new AppError("Token or Email or Password is not Received", 400)
+            );
+        }
 
-        const resetPassword = await resetPasswordModel.findOne({email})
+        const normalizedEmail = email.trim().toLowerCase();
+        const resetPassword = await resetPasswordModel.findOne({ email: normalizedEmail });
 
-        if(!resetPassword){
-            return res.status(404).json({
-                success : false,
-                message : "Token is Expired or InValid "
-            })
+        if (!resetPassword || !resetPassword.verified || !resetPassword.resetTokenHash) {
+            return next(
+                new AppError("Token is Expired or Invalid", 400)
+            );
+        }
+
+        if (
+            resetPassword.resetTokenExpireAt &&
+            resetPassword.resetTokenExpireAt <= new Date()
+        ) {
+            return next(
+                new AppError("Token is Expired or Invalid", 401)
+            );
         }
 
         const resetTokenHash = crypto
             .createHash("sha256")
-            .update(resetToken)
+            .update(resetToken.toString().trim())
             .digest("hex");
 
-        const isTokenIsValid = resetTokenHash === resetPassword.resetTokenHash
+        const isTokenIsValid = resetTokenHash === resetPassword.resetTokenHash;
 
-        if(!isTokenIsValid){
-            return res.status(403).json({
-                success : false,
-                message : "Token is InValid "
-            })
+        if (!isTokenIsValid) {
+            return next(
+                new AppError("Token is Invalid", 401)
+            );
         }
 
-        const passwordhash =  await bcrypt.hash(newPassword, 10);
-        
+        const passwordhash = await bcrypt.hash(newPassword, 10);
 
-        const updatePassword  = await userModel.findOneAndUpdate({email},
-            {   
-                $set :{
+        const updatePassword = await userModel.findOneAndUpdate(
+            { email: normalizedEmail },
+            {
+                $set: {
                     password: passwordhash
                 }
-            },{returnDocument: "after"}
+            },
+            { new: true }
+        );
 
-        ) 
-
-
-        if(!updatePassword){
-            return res.status(501).json({
-                success : false,
-                message : "Password Updation Failed"
-            })
+        if (!updatePassword) {
+            return next(
+                new AppError("Password Updation Failed", 404)
+            );
         }
 
-        res.status(200).json({
-            success : true,
-            message : "Password Change Successfull",
-            response : updatePassword
-        })
+        await resetPasswordModel.deleteOne({ _id: resetPassword._id });
 
-
-    } catch (error) {
-
-        console.log(error);
-
-        return res.status(500).json({
-            success: false,
-            message: "OTP verification failed"
+        return res.status(200).json({
+            success: true,
+            message: "Password Change Successful"
         });
+    } catch (error) {
+        return next(error);
     }
-    
-
 }
-
 
 
 

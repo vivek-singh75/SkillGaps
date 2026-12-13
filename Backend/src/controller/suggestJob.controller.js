@@ -1,64 +1,68 @@
-const interviewReportModel = require("../models/interviewReport.model")
-const extractJobQueryFromResume = require("../services/forJobSuggestion")
+const interviewReportModel = require("../models/interviewReport.model");
+const extractJobQueryFromResume = require("../services/forJobSuggestion");
+const AppError = require("../utils/AppError");
 
 
-async function jobSuggestion(req , res) {
+async function jobSuggestion(req, res, next) {
+
     try {
-      const userId = req.user.userId
-      const {reportId} =  req.params; 
-      const page_no = req.params || 1
+        const userId = req.user?.userId;
+        const { reportId } = req.params;
+        const rawPage = req.query?.page ?? req.params?.page ?? 1;
+        const pageNo =
+            typeof rawPage === "object"
+                ? 1
+                : Math.max(1, Number.parseInt(rawPage, 10) || 1);
 
-      if(!reportId){
-            return res.status(500).json({
-                success: false,
-                message: "Report Data Not Availble"
-            })
-      }
-
-      const resumeText = await interviewReportModel.findById(reportId).select("resume user");
-
-      if(!resumeText){
-            return res.status(404).json({
-                success: false,
-                message: "Resume Not Availble"
-            })
-        }
-      
-      const aiResponse = await extractJobQueryFromResume(resumeText)
-
-      if(!aiResponse){
-        return res.status(500).json({
-            success: false,
-            message: "Gemini Response Error"
-          })
+        if (!userId) {
+            return next(new AppError("Unauthorized: user not found", 401));
         }
 
-        const jobsData = await fetchJobs( page_no ,aiResponse.role , 
-           aiResponse.location , aiResponse.country ,aiResponse.experience) 
-
-        if(!jobsData){
-            return res.status(404).json({
-                success: false,
-                message: "no job data availble"
-            })
+        if (!reportId) {
+            return next(new AppError("Report ID is required", 400));
         }
 
-        console.log(jobsData)
+        const reportDoc = await interviewReportModel
+            .findOne({ _id: reportId, user: userId })
+            .select("resume user");
 
-        res.status(200).json({
-          success : true,
-          jobsData
-        })
+        if (!reportDoc) {
+            return next(new AppError("Interview report not found", 404));
+        }
 
+        if (!reportDoc.resume) {
+            return next(new AppError("Resume not available in report", 404));
+        }
+
+        const aiResponse = await extractJobQueryFromResume(reportDoc.resume);
+
+
+        if (!aiResponse || !aiResponse.role) {
+            return next(
+                new AppError("Gemini response error: could not extract job query", 502)
+            );
+        }
+
+        const jobsData = await fetchJobs(
+            pageNo,
+            aiResponse.role,
+            aiResponse.location || "India",
+            aiResponse.countryCode || aiResponse.country || "in",
+            aiResponse.experience || ""
+        );
+
+        if (!jobsData) {
+            return next(new AppError("No job data available", 404));
+        }
+
+        return res.status(200).json({
+            success: true,
+            jobsData
+        });
     } catch (error) {
-        console.log(error)
-        return res.status(500).json({
-            success : false,
-            message : error.massage
-        })
+        return next(error);
     }
 }
-
 
 module.exports= {
     jobSuggestion
@@ -74,12 +78,18 @@ async function fetchJobs(
   experience = "" // Optional: "no_experience" | "under_3_years_experience" | "more_than_3_years_experience" | "no_degree"
 ) {
   if (!process.env.RAPIDAPI_KEY) {
-    throw new Error("Missing RAPIDAPI_KEY in environment variables");
+    throw new AppError("Missing RAPIDAPI_KEY in environment variables", 500);
   }
 
+  if (!role || typeof role !== "string" || !role.trim()) {
+    throw new AppError("Role is required to fetch jobs", 400);
+  }
+
+  const normalizedPageNo = Math.max(1, Number(page_no) || 1);
+
   const params = new URLSearchParams({
-    query: `${role} in ${location}`,
-    num_pages: page_no,
+    query: `${role.trim()} in ${location}`,
+    num_pages: String(normalizedPageNo),
     country, // e.g. "in" for India, "us" for US
     date_posted: "all", // "all" | "today" | "3days" | "week" | "month"
   });
@@ -110,11 +120,10 @@ async function fetchJobs(
     : null;
 
   if (!response.ok || !jobsList) {
-    console.error("Unexpected jobs API response:", {
-      status: response.status,
-      body: result,
-    });
-    return [];
+    throw new AppError(
+      result?.message || "Failed to fetch jobs from external provider",
+      response.status >= 400 ? response.status : 502
+    );
   }
 
   return jobsList.map((job) => {

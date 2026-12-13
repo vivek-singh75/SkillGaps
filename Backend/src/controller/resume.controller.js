@@ -1,29 +1,25 @@
 const interviewReportModel = require("../models/interviewReport.model");
 
 const { generateTargetedResume } = require("../services/ai.services");
+const AppError = require("../utils/AppError")
 
 
-async function generateResumeController(req, res) {
-
+async function generateResumeController(req, res, next) {
     try {
+        const userId = req.user?.userId;
 
-        const userId = req.user.userId;
-
-        // Get user's latest interview report
-        const interviewReport =
-            await interviewReportModel
-                .findOne({ user: userId })
-                .sort({ createdAt: -1 });
-
-
-        if (!interviewReport) {
-
-            return res.status(404).json({
-                message: "Interview report not found"
-            });
-
+        if (!userId) {
+            return next(new AppError("Unauthorized: user not found", 401));
         }
 
+        // Get user's latest interview report
+        const interviewReport = await interviewReportModel
+            .findOne({ user: userId })
+            .sort({ createdAt: -1 });
+
+        if (!interviewReport) {
+            return next(new AppError("Interview report not found", 404));
+        }
 
         const {
             resume,
@@ -31,18 +27,13 @@ async function generateResumeController(req, res) {
             selfDescription
         } = interviewReport;
 
-
         if (!resume || !jobDescription || !selfDescription) {
-
-            return res.status(400).json({
-                message: "Required interview data is missing"
-            });
-
+            return next(
+                new AppError("Required interview data is missing", 400)
+            );
         }
 
-
         const {
-            resumeHTML,
             pdfBuffer
         } = await generateTargetedResume({
             resume,
@@ -50,30 +41,21 @@ async function generateResumeController(req, res) {
             selfDescription
         });
 
+        if (!pdfBuffer) {
+            return next(
+                new AppError("Failed to generate PDF buffer", 500)
+            );
+        }
 
         res.set({
             "Content-Type": "application/pdf",
-            "Content-Disposition":
-                "attachment; filename=targeted-resume.pdf"
+            "Content-Disposition": "attachment; filename=targeted-resume.pdf"
         });
 
-
-        res.send(pdfBuffer);
-
-
+        return res.status(200).send(pdfBuffer);
     } catch (error) {
-
-        console.error(
-            "Error in generateResumeController:",
-            error
-        );
-
-        return res.status(500).json({
-            message: "Failed to generate targeted resume"
-        });
-
+        return next(error);
     }
-
 }
 
 
